@@ -88,7 +88,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
       ? ([{ href: "/marca", label: `Sucursales ${ctx.org.name}`, shortLabel: "Sucursales", icon: "brand" }] as NavItem[])
       : []),
     ...(ctx.canManageCurrentBranch
-      ? ([{ href: "/ajustes", label: "Ajustes", icon: "settings", match: ["/promos", "/equipo"] }] as NavItem[])
+      ? ([{ href: "/ajustes", label: "Ajustes", icon: "settings", match: ["/promos", "/equipo", "/tratamientos"] }] as NavItem[])
       : []),
   ];
 

@@ -21,7 +21,10 @@ y entregá archivos completos.
 - `organizations` (red/cliente) → `branches` (sucursales) → `memberships` (usuario + rol + sucursal).
 - Pacientes pertenecen a la organización; `home_branch_id` = sucursal de origen.
 - `appointments` + `appointment_items` (un turno, varios tratamientos). `treatments.recall_days` define el recall.
-- Precio de venta: SIEMPRE manual en cada ítem (promos/descuentos). No hay lista de precios.
+- Precio de venta: lo carga recepción en cada ítem (promos/descuentos). Desde dic 2026 hay **precio sugerido** que
+  se propone al elegir el tratamiento: `branch_treatment_prices` (el de la sede para un tratamiento de la marca) o
+  `treatments.default_price`. Tratamientos propios de una sede: `treatments.branch_id` (null = de la red); cada sede
+  ve los de la red y los suyos (RLS). Los crea/edita el franquiciado con el permiso `catalog` (Ajustes → Tratamientos).
 - Costo: `supplies.unit_cost` (lo carga la marca) × `appointment_items.quantity`, congelado en
   `appointment_items.cost` por trigger. `cost` y `unit_cost` no tienen SELECT para `authenticated`: se leen con
   `branch_financials()` / `supply_list()` (marca y franquiciado). `integrations.secret` tampoco es legible.
@@ -131,7 +134,9 @@ y entregá archivos completos.
   (filtra mientras se escribe actualizando `?q=`).
 - Marketing: `ad_connections` (una cuenta de Meta por sucursal), `ad_connection_secrets` (tokens, solo
   service role), `ad_insights_daily` (gasto/resultados por campaña y día), `marketing_summary()` cruza con pacientes.
-- Permisos del franquiciado por sede: `branches.franchisee_can` (hoy `supply_costs`), los da la marca en la ventana del
+- Historial de costos de insumos: `supply_cost_history` (triggers en `supplies` y `branch_supply_costs`; solo la marca
+  lo lee). Se ve en Números → Insumos.
+- Permisos del franquiciado por sede: `branches.franchisee_can` (`supply_costs`, `catalog`), los da la marca en la ventana del
   franquiciado. Costos de insumos de la sede: `branch_supply_costs` (no legible directo) + `branch_supply_list()` /
   `save_branch_supply_costs()`; `fill_item_cost()` usa el de la sede del turno y si no hay, `supplies.unit_cost`.
   En la app: `ctx.canEditBranchCosts`.

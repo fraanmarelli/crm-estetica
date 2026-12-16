@@ -22,6 +22,7 @@ const SECTIONS = {
   ajustes: [
     { href: "/ajustes", label: "General" },
     { href: "/promos", label: "Promos" },
+    { href: "/tratamientos", label: "Tratamientos" },
   ],
 } as const;
 

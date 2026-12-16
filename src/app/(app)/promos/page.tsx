@@ -34,6 +34,7 @@ export default async function PromosPage() {
       .select("id, name, category")
       .eq("organization_id", ctx.org.id)
       .eq("is_active", true)
+      .or(`branch_id.is.null,branch_id.eq.${ctx.currentBranch.id}`)
       .order("sort_order")
       .order("name"),
   ]);

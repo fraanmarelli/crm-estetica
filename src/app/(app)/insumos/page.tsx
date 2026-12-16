@@ -54,9 +54,32 @@ export default async function SuppliesPage({
       .select("id, name, category, supply_id")
       .eq("organization_id", ctx.org.id)
       .eq("is_active", true)
+      .is("branch_id", null)
       .order("sort_order"),
   ]);
   const supplies = ((supplyData ?? []) as Supply[]).filter((s) => s.is_active);
+
+  // Historial de costos (solo la marca): cuánto sube cada insumo cada vez que se compra
+  type HistRow = {
+    id: string;
+    supply_id: string;
+    unit_cost: number | null;
+    previous_cost: number | null;
+    changed_at: string;
+    branch: { name: string } | null;
+  };
+  const { data: histData } = ctx.isNetwork
+    ? await supabase
+        .from("supply_cost_history")
+        .select("id, supply_id, unit_cost, previous_cost, changed_at, branch:branches(name)")
+        .eq("organization_id", ctx.org.id)
+        .order("changed_at", { ascending: false })
+        .limit(400)
+    : { data: null };
+  const history = (histData ?? []) as unknown as HistRow[];
+  const historyBySupply = supplies
+    .map((s) => ({ s, rows: history.filter((h) => h.supply_id === s.id) }))
+    .filter((x) => x.rows.length > 0);
   const branchEdit = !ctx.isNetwork && ctx.canEditBranchCosts;
   const treatments = (treatmentData ?? []) as TreatmentRow[];
 
@@ -202,6 +225,70 @@ export default async function SuppliesPage({
           </table>
         </div>
       </section>
+
+      {ctx.isNetwork && (
+        <section className="space-y-3">
+          <div>
+            <h2>Historial de costos</h2>
+            <p className="text-sm text-muted">Cada vez que cambia el costo de un insumo (de la marca o de una sede), cuánto subió.</p>
+          </div>
+          {historyBySupply.length === 0 ? (
+            <p className="card text-sm text-muted">Todavía no hay cambios. Aparecen acá desde el primer costo que se cargue.</p>
+          ) : (
+            <div className="space-y-2">
+              {historyBySupply.map(({ s, rows }) => {
+                const last = rows[0];
+                return (
+                  <details key={s.id} className="card">
+                    <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold">{s.name}</span>
+                      <span className="text-sm text-muted">
+                        {rows.length} {rows.length === 1 ? "cambio" : "cambios"} · último {fmtDate(last.changed_at)}
+                      </span>
+                    </summary>
+                    <div className="mt-3 overflow-x-auto">
+                      <table className="table">
+                        <thead>
+                          <tr>
+                            <th>Fecha</th>
+                            <th>De</th>
+                            <th className="text-right">Costo por {s.unit}</th>
+                            <th className="text-right">Cambio</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {rows.map((h) => {
+                            const pct =
+                              h.unit_cost != null && h.previous_cost != null && Number(h.previous_cost) > 0
+                                ? ((Number(h.unit_cost) - Number(h.previous_cost)) / Number(h.previous_cost)) * 100
+                                : null;
+                            return (
+                              <tr key={h.id}>
+                                <td className="num whitespace-nowrap">{fmtDate(h.changed_at)}</td>
+                                <td>{h.branch?.name ?? "Marca"}</td>
+                                <td className="num text-right">
+                                  {h.unit_cost != null ? (
+                                    Number(h.unit_cost).toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 })
+                                  ) : (
+                                    <span className="text-muted">Usa el de la marca</span>
+                                  )}
+                                </td>
+                                <td className={`num text-right ${pct != null && pct > 0 ? "text-bad" : pct != null && pct < 0 ? "text-ok" : "text-muted"}`}>
+                                  {pct == null ? "—" : `${pct > 0 ? "+" : ""}${pct.toLocaleString("es-AR", { maximumFractionDigits: 1 })}%`}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </details>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
 
       {canEdit && (
         <section className="card space-y-3">

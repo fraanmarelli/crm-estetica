@@ -11,12 +11,16 @@ export const FEATURE_LABEL: Record<FeatureKey, { title: string; detail: string }
 };
 
 // Permisos que la marca le da al franquiciado de una sede (branches.franchisee_can)
-export const FRANCHISEE_KEYS = ["supply_costs"] as const;
+export const FRANCHISEE_KEYS = ["supply_costs", "catalog"] as const;
 export type FranchiseeKey = (typeof FRANCHISEE_KEYS)[number];
 export const FRANCHISEE_LABEL: Record<FranchiseeKey, { title: string; detail: string }> = {
   supply_costs: {
     title: "Cargar el costo de sus insumos",
     detail: "El franquiciado pone lo que le cuesta cada insumo en su sede (no cambia el de la marca ni el de otras sedes)",
+  },
+  catalog: {
+    title: "Crear tratamientos y poner precios",
+    detail: "Tratamientos propios de la sede y el precio sugerido de cada uno (las promos y combos ya los crea)",
   },
 };
 export function featuresFrom(disabled: string[] | null | undefined): Features {

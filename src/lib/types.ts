@@ -52,6 +52,7 @@ export type Treatment = {
   recall_days: number | null;
   unit_label: string | null;
   supply: { name: string; unit: string } | null;
+  price?: number | null; // precio sugerido en la sede (se propone en el turno)
 };
 
 // Insumo con su costo (solo lo reciben marca y franquiciados)

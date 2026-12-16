@@ -94,6 +94,7 @@ export default async function SettingsPage({
       .select("id, name, category, recall_days")
       .eq("organization_id", ctx.org.id)
       .eq("is_active", true)
+      .or(`branch_id.is.null,branch_id.eq.${ctx.currentBranch.id}`)
       .order("sort_order")
       .order("name"),
     supabase.from("branch_recall_days").select("treatment_id, recall_days").eq("branch_id", ctx.currentBranch.id),

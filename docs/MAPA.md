@@ -141,13 +141,16 @@ Pestañas: **Ventas · Comisiones · Facturación · Anuncios · Insumos · Camb
 
 ## 5. Sucursales {marca} (`/marca`) — solo marca (ej. «Sucursales Dr Beauty»)
 
+  **Historial de costos** ✅ (solo la marca): cada cambio del costo de un insumo, de la marca o de una sede, con
+  fecha y cuánto subió (%). Plegado por insumo.
 - Sucursales y franquiciados ✅ (crear sucursal, invitar franquiciado), equipo de la marca ✅.
   - **Ventana del franquiciado** ✅: tocar un franquiciado (o «Funciones» en una sede sin franquiciado) abre una
     ventana con su último ingreso, el mes de la sede (atendidas, facturado, no vinieron, recall), equipo y
     conexiones, y los **interruptores de funciones de la sede** ✅: Anuncios y leads · Mercado Pago · Promos
     propias · Planilla y calendario · Factura electrónica (ARCA). Apagada = desaparece para toda la sede (menú, pestañas, Pendientes,
     Ajustes) y la base deja de hacerla; lo cargado queda guardado. En la lista, «N funciones apagadas».
-    Debajo, **«Lo que puede hacer el franquiciado»** ✅: «Cargar el costo de sus insumos» (Números → Insumos muestra
+    Debajo, **«Lo que puede hacer el franquiciado»** ✅: «Crear tratamientos y poner precios» (Ajustes →
+    Tratamientos) y «Cargar el costo de sus insumos» (Números → Insumos muestra
     el costo de su sede editable, con el de la marca al lado; vacío = el de la marca).
 - Catálogo de tratamientos ✅ y promos de toda la red (se crean en Ajustes → Promos eligiendo «toda la red»).
 - 🆕 Números comparados entre sucursales.
@@ -155,7 +158,7 @@ Pestañas: **Ventas · Comisiones · Facturación · Anuncios · Insumos · Camb
 
 ## 6. Ajustes (`/ajustes` · `/promos`)
 
-Pestañas: **General · Promos**. Solo franquiciado y marca. En General, cada sección plegada (se pliega
+Pestañas: **General · Promos · Tratamientos** ✅. Solo franquiciado y marca. En General, cada sección plegada (se pliega
 sola si ya está configurada):
 
 - Equipo ✅ (con «Link para nueva contraseña» ✅ por persona, para mandar por WhatsApp) · Médicos y comisión ✅ · Cuentas de cobro ✅ · Mercado Pago (verificar transferencias) ✅ (muestra a nombre de quién quedó cada cuenta y no deja conectar la misma cuenta de MP dos veces ✅) ·
@@ -174,6 +177,12 @@ sola si ya está configurada):
 - 🆕 **Conectar con Google** (Calendar/Sheets): reemplaza el contenido de «Planilla y calendario».
 
 ---
+
+- **Tratamientos** ✅ (`/tratamientos`): lo que se ofrece al cargar un turno en la sede. Los de la marca (toda la
+  red) y los propios de la sede (etiqueta con el nombre de la sede). Cada uno con categoría, insumo que usa, en qué
+  se cuenta y **precio sugerido** (se propone en el turno, editable). Con el permiso: «Nuevo tratamiento» plegado
+  arriba (solo para la sede; la marca elige red o sede), «Editar» en los propios y «Precio en {sede}» en los de la
+  marca. Sin permiso: solo lectura. Pausados plegados abajo. Promos y combos siguen en Promos.
 
 ## Páginas públicas (sin sesión)
 

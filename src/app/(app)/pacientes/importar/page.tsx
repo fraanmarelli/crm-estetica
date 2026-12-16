@@ -9,7 +9,7 @@ export default async function ImportPage() {
   const ctx = await requireManagerContext();
   const supabase = await createClient();
   const [{ data: treatments }, { data: accounts }] = await Promise.all([
-    supabase.from("treatments").select("name").eq("organization_id", ctx.org.id).eq("is_active", true),
+    supabase.from("treatments").select("name").eq("organization_id", ctx.org.id).eq("is_active", true).is("branch_id", null),
     supabase.from("payment_accounts").select("name, currency").eq("branch_id", ctx.currentBranch.id),
   ]);
 

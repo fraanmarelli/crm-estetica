@@ -8,13 +8,14 @@ import type { PaymentAccount, Professional, Promotion, Treatment } from "@/lib/t
 export async function loadCatalog(orgId: string, branchId: string, branchPromos = true) {
   const supabase = await createClient();
   const today = todayISO();
-  const [{ data: treatments }, { data: professionals }, { data: accounts }, { data: promotions }, { data: lots }] =
+  const [{ data: treatments }, { data: professionals }, { data: accounts }, { data: promotions }, { data: lots }, { data: prices }] =
     await Promise.all([
     supabase
       .from("treatments")
-      .select("id, name, category, recall_days, unit_label, supply:supplies(name, unit)")
+      .select("id, name, category, recall_days, unit_label, default_price, supply:supplies(name, unit)")
       .eq("organization_id", orgId)
       .eq("is_active", true)
+      .or(`branch_id.is.null,branch_id.eq.${branchId}`)
       .order("sort_order")
       .order("name"),
     supabase
@@ -46,13 +47,20 @@ export async function loadCatalog(orgId: string, branchId: string, branchPromos 
       .not("lot_code", "is", null)
       .order("created_at", { ascending: false })
       .limit(300),
+    // Precio de la sede para los tratamientos de la marca (Ajustes → Tratamientos)
+    supabase.from("branch_treatment_prices").select("treatment_id, price").eq("branch_id", branchId),
   ]);
+  const branchPrice = new Map(((prices ?? []) as { treatment_id: string; price: number }[]).map((p) => [p.treatment_id, Number(p.price)]));
   const lastLots: Record<string, string> = {};
   for (const l of (lots ?? []) as { treatment_id: string; lot_code: string }[]) {
     if (!lastLots[l.treatment_id]) lastLots[l.treatment_id] = l.lot_code;
   }
   return {
-    treatments: (treatments ?? []) as unknown as Treatment[],
+    // price = precio sugerido: el de la sede o, si no puso uno, el de la marca
+    treatments: ((treatments ?? []) as unknown as (Treatment & { default_price: number | null })[]).map((t) => ({
+      ...t,
+      price: branchPrice.get(t.id) ?? (t.default_price != null ? Number(t.default_price) : null),
+    })) as Treatment[],
     professionals: (professionals ?? []) as Professional[],
     accounts: (accounts ?? []) as PaymentAccount[],
     // Vigentes: sin vencimiento o que vencen hoy o después; un combo sin tratamientos no se ofrece

@@ -48,6 +48,7 @@ export type AppContext = {
   // Funciones prendidas en la sucursal activa (la marca las apaga por sede)
   features: Features;
   canEditBranchCosts: boolean;
+  canEditCatalog: boolean;
 };
 
 export function canManageBranch(ctx: Pick<AppContext, "isNetwork" | "memberships">, branchId: string): boolean {
@@ -150,6 +151,9 @@ export const getContext = cache(async (): Promise<AppContext | null> => {
     showRoadmap: isNetwork && cookieStore.get(ROADMAP_COOKIE)?.value === "1",
     features: featuresFrom(rawBranches.find((b) => b.id === currentBranch?.id)?.disabled_features),
     // Lo que la marca le permite al franquiciado de esta sede (la marca puede todo)
+    canEditCatalog:
+      canManageCurrentBranch &&
+      (effectiveNetwork || (rawBranches.find((b) => b.id === currentBranch?.id)?.franchisee_can ?? []).includes("catalog")),
     canEditBranchCosts:
       canManageCurrentBranch &&
       (effectiveNetwork || (rawBranches.find((b) => b.id === currentBranch?.id)?.franchisee_can ?? []).includes("supply_costs")),

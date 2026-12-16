@@ -163,12 +163,20 @@ export function AppointmentForm({
         lot_code: withLot ? lastLots[withLot.treatment_id] : "",
       });
     } else {
+      const prev = rows[index];
+      const prevSuggested = treatments.find((t) => t.id === prev?.treatment_id)?.price;
+      const suggested = treatments.find((t) => t.id === value)?.price;
+      // Precio vacío, de una promo o el sugerido del tratamiento anterior: se reemplaza por el sugerido de este
+      const replacePrice =
+        suggested != null &&
+        (!prev?.price.trim() || prev.promotion_id !== "" || (prevSuggested != null && prev.price === moneyInputValue(prevSuggested)));
       updateRow(index, {
         treatment_id: value,
         promotion_id: "",
         promotion_name: "",
         promo_items: [],
         lot_code: lastLots[value] ?? "",
+        ...(replacePrice ? { price: moneyInputValue(suggested) } : {}),
       });
     }
   }
