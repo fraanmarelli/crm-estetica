@@ -133,6 +133,10 @@ export async function saveRecallSettings(_prev: ActionState, formData: FormData)
     p_days: days,
   });
   if (error) return { error: `No se pudo guardar: ${error.message}` };
+  const from = String(formData.get("recall_from") ?? "").trim();
+  if (from && !/^\d{4}-\d{2}-\d{2}$/.test(from)) return { error: "La fecha no es válida." };
+  const { error: fromError } = await supabase.rpc("set_recall_from", { p_branch: ctx.currentBranch.id, p_from: from || null });
+  if (fromError) return { error: `No se pudo guardar la fecha: ${fromError.message}` };
   revalidatePath("/ajustes");
   revalidatePath("/recall");
   return { ok: "Recall guardado. La lista de Recall ya usa estos días." };

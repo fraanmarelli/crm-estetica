@@ -28,11 +28,13 @@ function aboutMonths(days: string) {
 export function RecallForm({
   rows: initial,
   message: initialMessage,
+  recallFrom,
   defaultMessage,
   branchLabel,
 }: {
   rows: RecallRow[];
   message: string;
+  recallFrom: string;
   defaultMessage: string;
   branchLabel: string;
 }) {
@@ -55,6 +57,17 @@ export function RecallForm({
         name="days"
         value={JSON.stringify(rows.map((r) => ({ treatment_id: r.id, days: r.value.trim() })))}
       />
+
+      <div className="space-y-2">
+        <label htmlFor="recall_from" className="label">
+          Mostrar los que vencen desde
+        </label>
+        <input id="recall_from" name="recall_from" type="date" defaultValue={recallFrom} className="input max-w-52" />
+        <p className="text-xs text-muted">
+          Para no escribirle a pacientes que no vienen hace años: solo aparecen en Recall las que les toca volver desde esta
+          fecha. Vacío = todas.
+        </p>
+      </div>
 
       <div className="space-y-2">
         <label htmlFor="recall_message" className="label">

@@ -75,6 +75,9 @@ y entregá archivos completos.
   Los días: `branch_recall_days` (lo que la sucursal cambió; `recall_days` null = sin recall ahí) o, si no hay fila,
   `treatments.recall_days` (catálogo de la marca). Mensaje: `branches.recall_message` → `organizations.settings.recall_message`
   → el de siempre. Se edita en Ajustes → Recall con `save_recall_settings()` (franquiciado y marca; recepción no).
+  `branches.recall_from` (`set_recall_from()`): solo los que vencen desde esa fecha (para no mostrar el historial viejo).
+- Ventas, Comisiones y Facturación: el franquiciado y su equipo ven hasta 90 días / 2 meses para atrás; la marca, todo.
+  El control del monotributo sigue usando los últimos 12 meses.
 - `loyalty_transactions` = libro mayor de millas (nunca se edita; se corrige con otro movimiento).
 - Klaviyo oculto en la app desde nov 2026 (no se conectan cuentas nuevas; el handler sigue). El email marketing va a ser
   propio: handler de mail (Resend) en dispatch-events para recall y cumpleaños, con consentimiento.

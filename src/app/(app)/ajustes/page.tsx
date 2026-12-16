@@ -98,7 +98,7 @@ export default async function SettingsPage({
       .order("sort_order")
       .order("name"),
     supabase.from("branch_recall_days").select("treatment_id, recall_days").eq("branch_id", ctx.currentBranch.id),
-    supabase.from("branches").select("recall_message").eq("id", ctx.currentBranch.id).maybeSingle(),
+    supabase.from("branches").select("recall_message, recall_from").eq("id", ctx.currentBranch.id).maybeSingle(),
   ]);
 
   // Recall: lo de la sucursal, y si no cambió nada, lo del catálogo de la marca
@@ -115,6 +115,7 @@ export default async function SettingsPage({
     days: overrides.has(t.id) ? (overrides.get(t.id) ?? null) : t.recall_days,
   }));
   const branchMessage = (branchData as { recall_message: string | null } | null)?.recall_message ?? "";
+  const recallFrom = (branchData as { recall_from: string | null } | null)?.recall_from ?? "";
   const orgMessage = (ctx.org.settings.recall_message as string | undefined) || DEFAULT_RECALL_MESSAGE;
   const withRecall = recallRows.filter((r) => r.days).length;
 
@@ -258,6 +259,7 @@ export default async function SettingsPage({
         <RecallForm
           rows={recallRows}
           message={branchMessage}
+          recallFrom={recallFrom}
           defaultMessage={orgMessage}
           branchLabel={`${ctx.org.name} ${ctx.currentBranch.name}`}
         />

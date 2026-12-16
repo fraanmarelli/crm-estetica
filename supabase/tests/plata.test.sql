@@ -802,6 +802,23 @@ select pg_temp.check('12. factura electrónica apagada en la sede',
 update branches set disabled_features = '{}', franchisee_can = '{}' where id = '00000000-0000-0000-0000-0000000000b1';
 
 -- ---------------------------------------------------------------------
+-- 13. Recall desde una fecha: lo vencido antes no aparece
+-- ---------------------------------------------------------------------
+reset role;
+update treatments set recall_days = 120 where id = '00000000-0000-0000-0000-0000000000e2';
+select pg_temp.check('13. sin fecha: aparece el recall viejo de Lucía (Botox 2024)', pg_temp.due() is not null, true);
+select pg_temp.as_user('00000000-0000-0000-0000-00000000aa02', 'franquiciado@prueba.test');
+set local role authenticated;
+select set_recall_from('00000000-0000-0000-0000-0000000000b1', '2026-12-01');
+reset role;
+select pg_temp.check('13. con fecha 1/12/2026: el de 2024 ya no aparece', pg_temp.due(), null::date);
+select pg_temp.as_user('00000000-0000-0000-0000-00000000aa02', 'franquiciado@prueba.test');
+set local role authenticated;
+select set_recall_from('00000000-0000-0000-0000-0000000000b1', null);
+reset role;
+select pg_temp.check('13. fecha borrada: vuelve a aparecer', pg_temp.due() is not null, true);
+
+-- ---------------------------------------------------------------------
 -- Resultado
 -- ---------------------------------------------------------------------
 \o

@@ -43,7 +43,9 @@ const pct = (part: number, total: number) => (total > 0 ? `${Math.round((part / 
 export default async function NumbersPage({ searchParams }: { searchParams: Promise<{ periodo?: string }> }) {
   const ctx = await requireManagerContext();
   const { periodo = "mes" } = await searchParams;
-  const period = PERIODS.find((p) => p.key === periodo) ?? PERIODS[0];
+  // El franquiciado ve hasta 90 días; 12 meses, solo la marca
+  const periods = ctx.isNetwork ? PERIODS : PERIODS.filter((p) => p.key !== "365");
+  const period = periods.find((p) => p.key === periodo) ?? periods[0];
   const { from, to } = range(period.key);
   const cur = ctx.org.currency;
 
@@ -72,7 +74,7 @@ export default async function NumbersPage({ searchParams }: { searchParams: Prom
         </div>
         <div className="flex flex-wrap items-center gap-1">
           {ctx.showRoadmap && <SoonButton label="Exportar a Excel" />}
-          {PERIODS.map((p) => (
+          {periods.map((p) => (
             <Link
               key={p.key}
               href={`/numeros?periodo=${p.key}`}

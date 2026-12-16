@@ -32,7 +32,10 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const ctx = await requireManagerContext();
   const { mes } = await searchParams;
   const current = todayISO().slice(0, 7);
-  const month = mes && MONTH.test(mes) ? mes : current;
+  // El franquiciado (y su equipo) ve hasta 2 meses para atrás (≈ 90 días); la marca, todo
+  const oldest = ctx.isNetwork ? "0000-01" : shiftMonth(current, -2);
+  const asked = mes && MONTH.test(mes) ? mes : current;
+  const month = asked < oldest ? oldest : asked;
   const supabase = await createClient();
 
   const [{ data: holderData, error: holderError }, { data: accountData }, { data: invoiceData }, { count: arcaCount }] =
@@ -107,7 +110,11 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           </p>
         </div>
         <div className="flex items-center gap-1">
-          <Link href={`/facturacion?mes=${shiftMonth(month, -1)}`} className="btn btn-sm" aria-label="Mes anterior">‹</Link>
+          {month > oldest ? (
+            <Link href={`/facturacion?mes=${shiftMonth(month, -1)}`} className="btn btn-sm" aria-label="Mes anterior">‹</Link>
+          ) : (
+            <span className="btn btn-sm opacity-40" aria-hidden="true">‹</span>
+          )}
           <span className="min-w-36 text-center text-sm font-semibold">{label}</span>
           {month < current ? (
             <Link href={`/facturacion?mes=${shiftMonth(month, 1)}`} className="btn btn-sm" aria-label="Mes siguiente">›</Link>
