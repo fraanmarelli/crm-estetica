@@ -718,6 +718,90 @@ reset role;
 select pg_temp.check('11. la doctora no ve facturas', current_setting('t.doc')::int, 0);
 
 -- ---------------------------------------------------------------------
+-- 12. Costo de los insumos por sede (franquiciado con permiso de la marca)
+-- ---------------------------------------------------------------------
+reset role;
+create function pg_temp.botox_cost(p_appt uuid) returns numeric language sql as $$
+  select cost from appointment_items where appointment_id = p_appt and treatment_id = '00000000-0000-0000-0000-0000000000e2'
+$$;
+
+-- Sin permiso: el franquiciado no puede cargar costos de su sede
+select pg_temp.as_user('00000000-0000-0000-0000-00000000aa02', 'franquiciado@prueba.test');
+do $$
+begin
+  perform set_config('t.bc', 'pudo', true);
+  set local role authenticated;
+  begin
+    perform save_branch_supply_costs('00000000-0000-0000-0000-0000000000b1',
+      '[{"supply_id": "00000000-0000-0000-0000-0000000000c2", "cost": 1500}]');
+  exception when others then
+    perform set_config('t.bc', 'no pudo', true);
+  end;
+  reset role;
+end $$;
+select pg_temp.check('12. sin permiso de la marca, el franquiciado no carga costos', current_setting('t.bc'), 'no pudo');
+
+-- La marca lo habilita: carga la toxina a $1.500 en su sede
+reset role;
+update branches set franchisee_can = array['supply_costs'] where id = '00000000-0000-0000-0000-0000000000b1';
+select pg_temp.as_user('00000000-0000-0000-0000-00000000aa02', 'franquiciado@prueba.test');
+set local role authenticated;
+select save_branch_supply_costs('00000000-0000-0000-0000-0000000000b1',
+  '[{"supply_id": "00000000-0000-0000-0000-0000000000c2", "cost": 1500}]');
+select set_config('t.list', (select unit_cost from branch_supply_list('00000000-0000-0000-0000-0000000000b1')
+                              where id = '00000000-0000-0000-0000-0000000000c2')::text, true);
+reset role;
+select pg_temp.check('12. la lista de la sede muestra su costo', current_setting('t.list')::numeric, 1500.00::numeric);
+select pg_temp.check('12. el costo de la marca no cambia',
+  (select unit_cost from supplies where id = '00000000-0000-0000-0000-0000000000c2'), 2000::numeric);
+
+-- Turno nuevo con 10 unidades de toxina: usa el costo de la sede
+insert into appointments (id, organization_id, branch_id, patient_id, professional_id, scheduled_at) values
+  ('00000000-0000-0000-0000-000000000112', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1',
+   '00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000d1', '2026-12-10 11:00-03');
+insert into appointment_items (appointment_id, treatment_id, quantity, price) values
+  ('00000000-0000-0000-0000-000000000112', '00000000-0000-0000-0000-0000000000e2', 10, 80000);
+select pg_temp.check('12. turno nuevo: 10 unidades × $1.500 de la sede',
+  pg_temp.botox_cost('00000000-0000-0000-0000-000000000112'), 15000::numeric);
+
+-- Vacía el costo de la sede: vuelve a usar el de la marca
+select pg_temp.as_user('00000000-0000-0000-0000-00000000aa02', 'franquiciado@prueba.test');
+set local role authenticated;
+select save_branch_supply_costs('00000000-0000-0000-0000-0000000000b1',
+  '[{"supply_id": "00000000-0000-0000-0000-0000000000c2", "cost": null}]');
+reset role;
+insert into appointments (id, organization_id, branch_id, patient_id, professional_id, scheduled_at) values
+  ('00000000-0000-0000-0000-000000000113', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1',
+   '00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000d1', '2026-12-11 11:00-03');
+insert into appointment_items (appointment_id, treatment_id, quantity, price) values
+  ('00000000-0000-0000-0000-000000000113', '00000000-0000-0000-0000-0000000000e2', 10, 80000);
+select pg_temp.check('12. sin costo de la sede: el de la marca (10 × $2.000)',
+  pg_temp.botox_cost('00000000-0000-0000-0000-000000000113'), 20000::numeric);
+select pg_temp.check('12. lo ya atendido no cambia', pg_temp.botox_cost('00000000-0000-0000-0000-000000000112'), 15000::numeric);
+
+-- Recepción no ve ni carga costos
+select pg_temp.as_user('00000000-0000-0000-0000-00000000aa03', 'recepcion@prueba.test');
+do $$
+begin
+  perform set_config('t.rc', 'pudo', true);
+  set local role authenticated;
+  begin
+    perform 1 from branch_supply_list('00000000-0000-0000-0000-0000000000b1');
+  exception when others then
+    perform set_config('t.rc', 'no pudo', true);
+  end;
+  reset role;
+end $$;
+select pg_temp.check('12. recepción no ve los costos', current_setting('t.rc'), 'no pudo');
+
+-- ARCA se puede apagar por sede
+reset role;
+update branches set disabled_features = array['arca'] where id = '00000000-0000-0000-0000-0000000000b1';
+select pg_temp.check('12. factura electrónica apagada en la sede',
+  branch_feature_on('00000000-0000-0000-0000-0000000000b1', 'arca'), false);
+update branches set disabled_features = '{}', franchisee_can = '{}' where id = '00000000-0000-0000-0000-0000000000b1';
+
+-- ---------------------------------------------------------------------
 -- Resultado
 -- ---------------------------------------------------------------------
 \o

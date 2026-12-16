@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import { createClient } from "@/lib/supabase/server";
@@ -22,6 +23,7 @@ const cuitFmt = (c: string) => `${c.slice(0, 2)}-${c.slice(2, 10)}-${c.slice(10)
 // Emitir una Factura C: desde un turno atendido (?turno=…) o suelta (Números → Facturación)
 export default async function NewInvoicePage({ searchParams }: { searchParams: Promise<{ turno?: string }> }) {
   const ctx = await requireContactContext();
+  if (!ctx.features.arca) redirect("/");
   const { turno } = await searchParams;
   const supabase = await createClient();
 

@@ -134,7 +134,7 @@ export async function AppointmentView({ id, sp }: { id: string; sp: { cobrar?: s
   const checkout = sp.cobrar === "1" && appt.status !== "cancelled";
 
   // Factura electrónica: lo emitido para este turno y si alguien de la sucursal factura desde el CRM
-  const showInvoices = !checkout && appt.status === "completed";
+  const showInvoices = !checkout && appt.status === "completed" && ctx.features.arca;
   const [{ data: invData }, { count: arcaCount }] = showInvoices
     ? await Promise.all([
         supabase

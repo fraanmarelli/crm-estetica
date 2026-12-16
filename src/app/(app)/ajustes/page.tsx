@@ -217,6 +217,8 @@ export default async function SettingsPage({
         <AccountsForm accounts={accountList} />
       </Fold>
 
+      {ctx.features.arca && (
+        <>
       <Fold
         id="factura-electronica"
         title="Factura electrónica"
@@ -241,6 +243,8 @@ export default async function SettingsPage({
           </>
         )}
       </Fold>
+        </>
+      )}
 
       <Fold
         id="recall"

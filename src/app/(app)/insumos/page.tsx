@@ -7,6 +7,7 @@ import { fmtDate } from "@/lib/format";
 import type { Supply } from "@/lib/types";
 import { SupplyCostsForm } from "./supply-costs-form";
 import { NewSupplyForm } from "./new-supply-form";
+import { BranchCostsForm, type BranchSupply } from "./branch-costs-form";
 import { setTreatmentSupply } from "./actions";
 
 type TreatmentRow = { id: string; name: string; category: string | null; supply_id: string | null };
@@ -43,8 +44,11 @@ export default async function SuppliesPage({
     : { data: null, error: null };
   const lotRows = (lotData ?? []) as LotRow[];
 
+  // La marca ve y edita el costo de la red; el franquiciado ve el de su sede (y lo carga si la marca lo habilitó)
   const [{ data: supplyData }, { data: treatmentData }] = await Promise.all([
-    supabase.rpc("supply_list", { p_org: ctx.org.id }),
+    ctx.isNetwork
+      ? supabase.rpc("supply_list", { p_org: ctx.org.id })
+      : supabase.rpc("branch_supply_list", { p_branch: ctx.currentBranch.id }),
     supabase
       .from("treatments")
       .select("id, name, category, supply_id")
@@ -53,6 +57,7 @@ export default async function SuppliesPage({
       .order("sort_order"),
   ]);
   const supplies = ((supplyData ?? []) as Supply[]).filter((s) => s.is_active);
+  const branchEdit = !ctx.isNetwork && ctx.canEditBranchCosts;
   const treatments = (treatmentData ?? []) as TreatmentRow[];
 
   return (
@@ -64,7 +69,9 @@ export default async function SuppliesPage({
           <p className="page-sub">
             {canEdit
               ? "El costo de cada insumo para las franquicias. Con esto se calcula el margen de cada turno."
-              : "Lo que cuesta cada insumo para tu franquicia. Lo define la marca."}
+              : branchEdit
+                ? `Lo que le cuesta cada insumo a ${ctx.currentBranch.name}. Con esto se calcula cuánto deja cada turno.`
+                : "Lo que cuesta cada insumo para tu franquicia. Lo define la marca."}
           </p>
         </div>
       </div>
@@ -135,7 +142,11 @@ export default async function SuppliesPage({
         )}
       </section>
 
-      <SupplyCostsForm supplies={supplies} canEdit={canEdit} />
+      {branchEdit ? (
+        <BranchCostsForm supplies={supplies as unknown as BranchSupply[]} branchName={ctx.currentBranch.name} />
+      ) : (
+        <SupplyCostsForm supplies={supplies} canEdit={canEdit} />
+      )}
 
       <section className="space-y-3">
         <div>

@@ -47,6 +47,7 @@ export type AppContext = {
   showRoadmap: boolean;
   // Funciones prendidas en la sucursal activa (la marca las apaga por sede)
   features: Features;
+  canEditBranchCosts: boolean;
 };
 
 export function canManageBranch(ctx: Pick<AppContext, "isNetwork" | "memberships">, branchId: string): boolean {
@@ -73,7 +74,7 @@ export const getContext = cache(async (): Promise<AppContext | null> => {
       )
       .eq("user_id", userId),
     // RLS devuelve solo las sucursales de las organizaciones del usuario
-    supabase.from("branches").select("id, name, organization_id, disabled_features").eq("is_active", true).order("name"),
+    supabase.from("branches").select("id, name, organization_id, disabled_features, franchisee_can").eq("is_active", true).order("name"),
     cookies(),
   ]);
 
@@ -90,7 +91,7 @@ export const getContext = cache(async (): Promise<AppContext | null> => {
   const isNetwork = own.some((m) => m.role === "network_owner" || m.role === "network_admin");
   const allowed = new Set(own.map((m) => m.branch_id).filter(Boolean));
 
-  const rawBranches = ((allBranches ?? []) as (Branch & { organization_id: string; disabled_features: string[] | null })[])
+  const rawBranches = ((allBranches ?? []) as (Branch & { organization_id: string; disabled_features: string[] | null; franchisee_can?: string[] | null })[])
     .filter((b) => b.organization_id === org.id && (isNetwork || allowed.has(b.id)));
   const list = rawBranches.map(({ id, name }) => ({ id, name }));
 
@@ -148,6 +149,10 @@ export const getContext = cache(async (): Promise<AppContext | null> => {
     realIsNetwork: isNetwork,
     showRoadmap: isNetwork && cookieStore.get(ROADMAP_COOKIE)?.value === "1",
     features: featuresFrom(rawBranches.find((b) => b.id === currentBranch?.id)?.disabled_features),
+    // Lo que la marca le permite al franquiciado de esta sede (la marca puede todo)
+    canEditBranchCosts:
+      canManageCurrentBranch &&
+      (effectiveNetwork || (rawBranches.find((b) => b.id === currentBranch?.id)?.franchisee_can ?? []).includes("supply_costs")),
   };
 });
 

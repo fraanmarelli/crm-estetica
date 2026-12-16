@@ -154,6 +154,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         </details>
       </section>
 
+      {ctx.features.arca && (
       <section className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
@@ -215,6 +216,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           </div>
         )}
       </section>
+      )}
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -46,6 +46,7 @@ export default async function InvoicePage({
   searchParams: Promise<{ emitida?: string }>;
 }) {
   const ctx = await requireContactContext();
+  if (!ctx.features.arca) redirect("/");
   const { id } = await params;
   const { emitida } = await searchParams;
   const supabase = await createClient();

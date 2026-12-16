@@ -56,6 +56,7 @@ function arcaMessage(e: unknown): string {
 
 export async function startArcaConnection(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const ctx = await requireManagerContext();
+  if (!ctx.features.arca) return { error: "La factura electrónica está apagada en esta sede." };
   if (!(await canManage(ctx.currentBranch.id))) return { error: "Solo el franquiciado o la marca conectan ARCA." };
   const holderId = String(formData.get("holder_id") ?? "");
   const cuit = onlyDigits(String(formData.get("cuit") ?? ""));
@@ -134,6 +135,7 @@ export async function startArcaConnection(_prev: ActionState, formData: FormData
 
 export async function uploadArcaCertificate(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const ctx = await requireManagerContext();
+  if (!ctx.features.arca) return { error: "La factura electrónica está apagada en esta sede." };
   if (!(await canManage(ctx.currentBranch.id))) return { error: "Solo el franquiciado o la marca conectan ARCA." };
   const connectionId = String(formData.get("connection_id") ?? "");
   const file = formData.get("certificate_file");
@@ -198,6 +200,7 @@ async function runTest(conn: ArcaConnection): Promise<ActionState> {
 
 export async function testArcaConnection(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const ctx = await requireManagerContext();
+  if (!ctx.features.arca) return { error: "La factura electrónica está apagada en esta sede." };
   if (!(await canManage(ctx.currentBranch.id))) return { error: "Solo el franquiciado o la marca conectan ARCA." };
   const admin = createAdminClient();
   const { data: conn } = await admin
@@ -213,6 +216,7 @@ export async function testArcaConnection(_prev: ActionState, formData: FormData)
 
 export async function disconnectArca(formData: FormData) {
   const ctx = await requireManagerContext();
+  if (!ctx.features.arca) return;
   if (!(await canManage(ctx.currentBranch.id))) return;
   const admin = createAdminClient();
   const id = String(formData.get("connection_id") ?? "");
@@ -227,6 +231,7 @@ export async function disconnectArca(formData: FormData) {
 
 export async function issueInvoice(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const ctx = await requireContactContext();
+  if (!ctx.features.arca) return { error: "La factura electrónica está apagada en esta sede." };
   const values = Object.fromEntries([...formData.entries()].map(([k, v]) => [k, String(v)]));
   if (!(await canOperate(ctx.currentBranch.id))) return { error: "No tenés permiso para facturar en esta sucursal.", values };
 
@@ -313,6 +318,7 @@ export async function issueInvoice(_prev: ActionState, formData: FormData): Prom
 // Anular = Nota de Crédito C por el total, asociada a la factura
 export async function cancelInvoice(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const ctx = await requireManagerContext();
+  if (!ctx.features.arca) return { error: "La factura electrónica está apagada en esta sede." };
   if (!(await canManage(ctx.currentBranch.id))) return { error: "Solo el franquiciado o la marca anulan facturas." };
   if (formData.get("confirm") !== "on") return { error: "Marcá la casilla para confirmar." };
   const admin = createAdminClient();
@@ -370,6 +376,7 @@ export async function cancelInvoice(_prev: ActionState, formData: FormData): Pro
 // Una «por confirmar» (se cortó la conexión): se le pregunta a ARCA si salió
 export async function recheckInvoice(formData: FormData) {
   const ctx = await requireContactContext();
+  if (!ctx.features.arca) return;
   if (!(await canOperate(ctx.currentBranch.id))) return;
   const admin = createAdminClient();
   const id = String(formData.get("invoice_id") ?? "");

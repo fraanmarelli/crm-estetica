@@ -363,7 +363,7 @@ export default async function AgendaPage({
   }
 
   const arcaIssues = (arcaData ?? []) as { business_name: string; status: string; cert_expires_at: string | null }[];
-  if ((arcaIssues.length || pendingInvoices) && day === today) {
+  if ((arcaIssues.length || pendingInvoices) && day === today && ctx.features.arca) {
     notices.push(
       <li key="arca">
         <Link href={pendingInvoices ? "/facturacion" : "/ajustes#factura-electronica"} className="font-semibold hover:text-brand">

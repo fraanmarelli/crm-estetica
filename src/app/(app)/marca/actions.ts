@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { FEATURE_KEYS, requireNetworkContext } from "@/lib/context";
+import { FRANCHISEE_KEYS } from "@/lib/feature-labels";
 import type { ActionState } from "@/lib/types";
 
 // Nueva sucursal (solo la marca; RLS lo vuelve a verificar). Arranca con cuentas de cobro genéricas.
@@ -33,9 +34,13 @@ export async function setBranchFeatures(_prev: ActionState, formData: FormData):
   if (!branch) return { error: "No se encontró la sucursal." };
 
   const disabled = FEATURE_KEYS.filter((k) => formData.get(`on_${k}`) !== "on");
+  const allowed = FRANCHISEE_KEYS.filter((k) => formData.get(`can_${k}`) === "on");
   const supabase = await createClient();
   const { data: before } = await supabase.from("branches").select("disabled_features").eq("id", branchId).single();
-  const { error } = await supabase.from("branches").update({ disabled_features: disabled }).eq("id", branchId);
+  const { error } = await supabase
+    .from("branches")
+    .update({ disabled_features: disabled, franchisee_can: allowed })
+    .eq("id", branchId);
   if (error) return { error: `No se pudo guardar: ${error.message}` };
 
   // Mercado Pago recién apagado: los cobros que esperaban verificación dejan de esperarla

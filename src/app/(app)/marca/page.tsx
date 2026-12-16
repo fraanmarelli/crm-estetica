@@ -42,7 +42,7 @@ export default async function NetworkPage() {
     supabase.from("patients").select("id", { count: "exact", head: true }).eq("organization_id", ctx.org.id),
     // Franquiciados con su último ingreso, equipo y conexiones de la sede (solo la marca)
     supabase.rpc("franchisee_overview", { p_org: ctx.org.id }),
-    supabase.from("branches").select("id, disabled_features").eq("organization_id", ctx.org.id),
+    supabase.from("branches").select("id, disabled_features, franchisee_can").eq("organization_id", ctx.org.id),
   ]);
   type Owner = {
     user_id: string;
@@ -57,9 +57,9 @@ export default async function NetworkPage() {
     integrations: number;
   };
   const owners = (overviewData ?? []) as Owner[];
-  const disabledBy = new Map(
-    ((branchRows ?? []) as { id: string; disabled_features: string[] | null }[]).map((b) => [b.id, b.disabled_features ?? []]),
-  );
+  const branchInfo = (branchRows ?? []) as { id: string; disabled_features: string[] | null; franchisee_can: string[] | null }[];
+  const disabledBy = new Map(branchInfo.map((b) => [b.id, b.disabled_features ?? []]));
+  const allowedBy = new Map(branchInfo.map((b) => [b.id, b.franchisee_can ?? []]));
 
   const list = (stats ?? []) as Stat[];
   const get = (branchId: string, month: string) =>
@@ -219,7 +219,7 @@ export default async function NetworkPage() {
                 )}
                 <section className="space-y-2">
                   <h3 className="text-sm font-semibold">Funciones de {b.name}</h3>
-                  <FeaturesForm branchId={b.id} branchName={b.name} features={featuresFrom(off)} />
+                  <FeaturesForm branchId={b.id} branchName={b.name} features={featuresFrom(off)} allowed={allowedBy.get(b.id) ?? []} />
                 </section>
               </div>
             );
